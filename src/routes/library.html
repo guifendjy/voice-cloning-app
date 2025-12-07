@@ -1,0 +1,100 @@
+<div x-data="{gsmOpen: false, voiceToCloneId: null}" class="library-container">
+    <h2 style="margin-bottom: 0;">Voice Library</h2>
+    <span style="color:var(--secondary-color); font-size:.9rem;">your voices</span>
+    <p x-show="!$store.voiceStore.voices.length">Cloned voices will be displayed here. <a style="color: gray"
+            onmouseover="this.style.textDecoration ='underline'" onmouseout="this.style.textDecoration ='none'"
+            href="/clone" spa-link>Clone Your Voice.</a></p>
+
+    <div class="clones-container">
+        <template x-for="{id, name} in $store.voiceStore.voices" :key="id">
+            <div class="voice-card">
+                <h3 x-text="name"></h3>
+                <button @click="function (){
+                            gsmOpen = !gsmOpen
+                            voiceToCloneId = id
+                        }">generate speech</button>
+            </div>
+        </template>
+    </div>
+
+    <!-- generate speech modal -->
+    <div x-data="{
+            voice: null
+        }" x-effect="voice = $store.voiceStore.voices.find(v => voiceToCloneId && v.id === voiceToCloneId)"
+        x-show="gsmOpen" class="modal">
+        <div class="modal-content" @keydown.window.escape="gsmOpen = false" tabindex="-1" @click.away="gsmOpen = false">
+            <!-- will have fields here to grab voice settings the text and then a submit btn to generate the speech -> using the currentVoiceId selected -->
+            <span x-text="JSON.stringify(voice)"></span>
+        </div>
+    </div>
+</div>
+
+<style>
+    .clones-container {
+        margin-top: 1em;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1em;
+    }
+
+    @media (min-width: 768px) {
+        .clones-container {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    .voice-card {
+        margin: 0;
+        padding: 1em;
+        border: 1px solid lightgray;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        max-width: 250px;
+    }
+
+    .voice-card button {
+        font-size: .8rem;
+        padding: .3em .5em;
+        border-radius: 5px;
+        background: none;
+        color: inherit;
+
+    }
+
+    .voice-card button:hover {
+        opacity: .7;
+    }
+
+
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-color);
+        z-index: 1000;
+        background-color: rgb(0, 0, 0);
+        /* Fallback color */
+        background-color: rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-content {
+        max-width: 400px;
+        width: 90%;
+        margin: 0 auto;
+        background-color: var(--bg-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 2em;
+        margin-top: 1em;
+        border: 1px solid rgba(128, 128, 128, 0.655);
+        box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.171), 2px 2px 5px rgba(0, 0, 0, 0.171);
+        border-radius: 10px;
+    }
+</style>

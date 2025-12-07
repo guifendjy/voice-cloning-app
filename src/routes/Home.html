@@ -1,0 +1,71 @@
+<div class="home-container">
+    <section class="hero-section">
+        <h1 class="main-title">Clone Your Voice And Generate Speech easily.</h1>
+        <a class="link-btn" href="/clone" spa-link>
+            <span>let's get started</span>
+            <i style="font-size: 1.4rem;" class='bx bxs-chevrons-right'></i>
+        </a>
+
+    </section>
+
+    <section class="features">
+        <ul class="features-list">
+            <li class="feature-card">
+                <h4>Voice Cloning</h4>
+            </li>
+
+            <li class="feature-card">
+                <h4>Text to Speech</h4>
+            </li>
+
+            <li class="feature-card">
+                <h4>Speech to text</h4>
+            </li>
+        </ul>
+    </section>
+</div>
+
+<style>
+    .home-container {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100%;
+
+
+
+        .link-btn {
+            margin: 0 .5em 2em 0;
+            display: inline-flex;
+            gap: .5em;
+            padding: .5em .8em;
+            border-radius: 8px;
+            border: var(--text-color) 1px solid;
+            font-weight: 600;
+            transition: all .3s ease;
+        }
+
+        .link-btn:hover {
+            background-color: var(--text-color);
+            color: var(--bg-color);
+        }
+
+
+        .features-list {
+            display: flex;
+            gap: 1em;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .features-list li {
+            flex: 1;
+            border-radius: 8px;
+            background-color: var(--text-color);
+            color: var(--bg-color);
+            text-align: center;
+            font-size: .88rem;
+        }
+    }
+</style>

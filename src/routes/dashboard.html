@@ -1,0 +1,423 @@
+<div x-data="{
+    option: 'upload',
+    cmOpen: false,
+    gsmOpen: false,
+    voiceToCloneId: null,
+}" class="dashboard-container">
+    <h2 style="margin-bottom: 0;">Clone Your Voice</h2>
+    <span style="color:var(--secondary-color); font-size:0.8rem;">clone and generate speech with your voice</span>
+
+    <!-- create clone btn -->
+    <div class="create-clone" @click="cmOpen = !cmOpen">
+        <button style="background: none; color:inherit;">
+            <i style="font-size: 5rem; color: var(--secondary-color);" class='bx bxs-plus-circle'></i>
+        </button>
+        <span style="color:var(--secondary-color); font-size:0.8rem;">generate clone</span>
+    </div>
+    <!-- list of cloned voices from voice store(later if they are saved in local storage or a DB it can be fetch before render) -->
+    <hr x-show="$store.voiceStore.voices.length">
+    <h3 x-show="$store.voiceStore.voices.length">Recently Added</h3>
+    <div class="clones-container">
+        <template x-for="{id, name, date} in $store.voiceStore.voices" :key="id">
+            <div class="voice-card">
+                <h4 x-text="name"></h4>
+                <p style="font-size:10px; color: gray;">created at: <span x-text="date"></span></p>
+                <button @click="function (){
+                    gsmOpen = !gsmOpen
+                    voiceToCloneId = id
+                }">generate speech</button>
+            </div>
+        </template>
+    </div>
+
+    <!-- generate speech modal -->
+    <div x-data="{
+        voice: null
+    }" x-effect="voice = $store.voiceStore.voices.find(v => voiceToCloneId && v.id === voiceToCloneId)"
+        x-show="gsmOpen" class="modal">
+        <div class="modal-content" @keydown.window.escape="gsmOpen = false" tabindex="-1" @click.away="gsmOpen = false">
+            <!-- will have fields here to grab voice settings the text and then a submit btn to generate the speech -> using the currentVoiceId selected -->
+            <span x-text="JSON.stringify(voice)"></span>
+        </div>
+    </div>
+
+
+    <!-- cloning state handle voice cloning Modal -->
+    <div x-data="cloningState" x-show="cmOpen" class="modal">
+        <div class="modal-content" @keydown.window.escape="cmOpen = false" tabindex="-1" @click.away="cmOpen = false">
+            <button @click="function(){
+                cmOpen = false
+                reset() // resets voice cloning state
+            }" style="background: none; color:inherit; margin-bottom: 1em;">
+                <i style="font-size: 2rem; color: var(--secondary-color);" class='bx bx-x'></i>
+            </button>
+            <div class="options-container">
+                <div class="option-buttons">
+                    <button :disabled="audioFile || isRecording" class="btn" @click="option = 'upload' " type="button"
+                        id="upload-option" :class="option == 'upload' ? 'active':'' ">Upload
+                        Sample</button>
+                    <button :disabled="audioFile || isRecording" class="btn" @click="option = 'record' " type="button"
+                        id="record-option" :class="option == 'record' ? 'active':'' ">Record
+                        Voice</button>
+                </div>
+                <p style="font-size: .8rem; margin: 0 0 2em 0;"><strong>Audio</strong> should be at least 60 seconds.
+                </p>
+                <span x-show="error" x-transition.duration.200ms
+                    style="font-size: .9rem; color: rgb(255, 2, 2); display: inline-block; margin-bottom: 1em;"
+                    x-text="error || '' "></span>
+
+                <span
+                    x-text="audioFile && clonedVoice?.voiceName && clonedVoice?.voiceName + '.' + audioFile?.name.split('.')[1] ||  audioFile?.name "></span>
+
+                <template x-if="option == 'upload'">
+                    <form x-data="{dragging:false}" x-show="!audioFile" @submit.prevent
+                        @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="function(){
+                            handleFile($event)
+                            dragging = false
+                        }" class="file-upload-form">
+                        <label :class="{'dragged-hover': dragging}" class="file-upload-label" for="file">
+                            <div class="file-upload-design">
+                                <svg height="1em" viewBox="0 0 640 512">
+                                    <path
+                                        d="M144 480C64.5 480 0 415.5 0 336c0-62.8 40.2-116.2 96.2-135.9c-.1-2.7-.2-5.4-.2-8.1c0-88.4 71.6-160 160-160c59.3 0 111 32.2 138.7 80.2C409.9 102 428.3 96 448 96c53 0 96 43 96 96c0 12.2-2.3 23.8-6.4 34.6C596 238.4 640 290.1 640 352c0 70.7-57.3 128-128 128H144zm79-217c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l39-39V392c0 13.3 10.7 24 24 24s24-10.7 24-24V257.9l39 39c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-80-80c-9.4-9.4-24.6-9.4-33.9 0l-80 80z">
+                                    </path>
+                                </svg>
+                                <p>Drag and Drop</p>
+                                <p>or</p>
+                                <span class="browse-button">Browse file</span>
+                            </div>
+                            <input @change="handleFile($event)" @dragover.prevent @drop.prevent="handleFile($event)"
+                                type="file" id="file" />
+                        </label>
+                    </form>
+                </template>
+                <template x-if="option == 'record' ">
+                    <div x-init="askPermission()" class="recorder">
+                        <!-- Waveform -->
+                        <div class="waveform">
+                            <div class="wave" style="height: 15px;"></div>
+                            <div class="wave" style="height: 40px;"></div>
+                            <div class="wave" style="height: 60px;"></div>
+                            <div class="wave" style="height: 40px;"></div>
+                            <div class="wave" style="height: 15px;"></div>
+                        </div>
+
+                        <!-- current time -->
+                        <span x-show="isRecording" style="margin-bottom: 1em; font-size:0.8em;" x-text="time"></span>
+                        <!-- Microphone Button -->
+                        <button @click="startRecording()" :disabled="isRecording || !recorder" class="record-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                                <path
+                                    d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3ZM18 12v-2h2v2a8 8 0 0 1-8 8 8 8 0 0 1-8-8v-2h2v2a6 6 0 1 0 12 0ZM11 23h2v-3h-2v3Z" />
+                            </svg>
+                        </button>
+                        <div class="text">Push to speak</div>
+                    </div>
+                </template>
+            </div>
+            <input x-ref="userInput" :disabled="!audioFile"
+                @input="clonedVoice.voiceName = $event.target.value.slice(0, 10)" :value="clonedVoice.voiceName || '' "
+                type="text" placeholder="sample name" maxlength="10" name="sampleName">
+
+            <!-- submitForm() -->
+            <button @click="function (){
+                // submit form will set the 'voiceId' will submit form here and get the voice_id from API
+            
+                if($refs.userInput.value.includes(' ')){
+                    error = 'sample name should not contain spaces'
+                    return
+                }
+                
+                clonedVoice.voiceId = uniid() //temporary id.
+                clonedVoice.voiceDate = new Date().toLocaleDateString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                })
+                $store.voiceStore.addVoice(clonedVoice)
+
+                cmOpen = false
+                reset() // reset cloning state
+            }" :disabled="!audioFile || !clonedVoice.voiceName" style="margin: 1em 0; width: 80%;"
+                class="btn submit-btn">submit
+                sample</button>
+
+            <template x-if="status">
+                <div class="cloning-status">
+                    <!-- cloning status will appear here -->
+                    <p style="font-size: .8rem; color:lightgray;" x-text="status.error ? status.error : status.message">
+                    </p>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+
+<style>
+    .dashboard-container {
+        height: 100%;
+
+        .option-buttons {
+            margin-bottom: 1em;
+        }
+
+        .dragged-hover {
+            border-width: 2px;
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+
+        .create-clone {
+            margin: 1em 0;
+            padding: 1em;
+            border: 1px solid lightgray;
+            border-radius: 10px;
+            max-width: 30%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+
+            cursor: pointer;
+        }
+
+        .clones-container {
+            margin: 1em 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1em;
+        }
+
+        @media (min-width: 768px) {
+            .clones-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .voice-card {
+            margin: 0;
+            padding: 1em;
+            border: 1px solid lightgray;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 200px;
+        }
+
+        .voice-card button {
+            font-size: .8rem;
+            padding: .3em .5em;
+            border-radius: 5px;
+            background: none;
+            color: inherit;
+
+        }
+
+        hr {
+            border: 1px solid rgba(211, 211, 211, 0.591);
+        }
+
+        .create-clone:hover {
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.19);
+        }
+
+        
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            z-index: 1000;
+            background-color: rgb(0, 0, 0);
+            /* Fallback color */
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            max-width: 400px;
+            width: 90%;
+            margin: 0 auto;
+            background-color: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 2em;
+            margin-top: 1em;
+            border: 1px solid rgba(128, 128, 128, 0.655);
+            box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.171), 2px 2px 5px rgba(0, 0, 0, 0.171);
+            border-radius: 10px;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bx-x:hover,
+        .record-btn:hover {
+            opacity: .8;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+
+        }
+
+        .record-btn:disabled,
+        .submit-btn:disabled {
+            background-color: lightgray;
+            color: darkgray;
+        }
+
+        .option-buttons button:disabled {
+            opacity: .7;
+        }
+
+        input {
+            margin: 1em 0;
+            padding: 0.5em;
+            border: 1px solid lightgray;
+            border-radius: 5px;
+            width: 80%;
+        }
+
+        input::placeholder {
+            color: gray
+        }
+
+
+        input:disabled {
+            cursor: not-allowed;
+            opacity: .5;
+        }
+
+        .dashboard-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1em;
+            box-sizing: border-box;
+            filter: brightness(0.8);
+        }
+
+        /* From Uiverse.io by alsaad1060 */
+        .file-upload-form {
+            width: fit-content;
+            height: fit-content;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-upload-label input {
+            display: none;
+        }
+
+        .file-upload-label svg {
+            height: 50px;
+            fill: var(--secondary-color);
+            margin-bottom: 20px;
+        }
+
+        .file-upload-label {
+            cursor: pointer;
+            padding: 30px 70px;
+            border-radius: 10px;
+            border: 1px dashed var(--secondary-color);
+        }
+
+        .file-upload-design {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-upload-design p {
+            margin: 0;
+        }
+
+        .browse-button {
+            background-color: var(--secondary-color);
+            color: var(--bg-color);
+            padding: 5px 15px;
+            border-radius: 10px;
+        }
+
+        .browse-button:hover {
+            background-color: var(--primary-color);
+        }
+
+        .option-buttons .btn {
+            background: none;
+            color: inherit;
+        }
+
+        .option-buttons .btn.active {
+            color: var(--bg-color);
+            background-color: var(--primary-color);
+        }
+
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+        }
+
+        .recorder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 40px;
+        }
+
+        .wave {
+            width: 10px;
+            height: 100px;
+            background-color: var(--secondary-color);
+            border-radius: 4px;
+        }
+
+        .record-btn {
+            /* background-color: rgba(255, 255, 255, 0.1); */
+            background-color: var(--secondary-color);
+            border: none;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            outline: none;
+        }
+
+
+        .record-btn svg {
+            width: 32px;
+            height: 32px;
+            fill: var(--bg-color);
+        }
+
+        .text {
+            margin-top: 12px;
+            font-size: 14px;
+            opacity: 0.7;
+        }
+    }
+</style>
